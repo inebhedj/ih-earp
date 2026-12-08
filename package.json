@@ -1,0 +1,84 @@
+{
+  "name": "@inebhedj/ih-earp",
+  "version": "1.0.0",
+  "description": "IH Esbuild Assets Replicator Plugin (ihEARP) - An esbuild plugin for copying assets referenced in HTML files.",
+  "main": "lib/ih-earp.js",
+  "types": "lib/ih-earp.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/ih-earp.d.mts",
+        "default": "./lib/ih-earp.mjs"
+      },
+      "require": {
+        "types": "./lib/ih-earp.d.ts",
+        "default": "./lib/ih-earp.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "publish:npm": "npm login && npm publish --access public",
+    "test": "node --test",
+    "lint": "eslint . && npm run typecheck",
+    "typecheck": "tsc --noEmit --strict --target esnext --module nodenext --moduleResolution nodenext lib/ih-earp.d.ts lib/ih-earp.d.mts",
+    "prepublishOnly": "npm run lint && npm test"
+  },
+  "keywords": [
+    "javascript",
+    "vanilla-javascript",
+    "vanilla-js",
+    "esbuild",
+    "esbuild-plugin",
+    "plugin",
+    "assets",
+    "copy",
+    "html",
+    "inebhedj"
+  ],
+  "author": {
+    "name": "VELKEI Tamás (vt / cjvt) @inebhedj",
+    "email": "inebhedj@inebhedj.hu",
+    "url": "https://github.com/inebhedj/"
+  },
+  "homepage": "https://inebhedj.hu/ih-earp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inebhedj/ih-earp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/inebhedj/ih-earp/issues"
+  },
+  "license": "MPL-2.0",
+  "engines": {
+    "node": "^18.0.0 || ^20.19.0 || >=22.12.0",
+    "npm": ">=10.8.2"
+  },
+  "files": [
+    "lib/ih-earp.js",
+    "lib/ih-earp.mjs",
+    "lib/ih-earp.d.ts",
+    "lib/ih-earp.d.mts",
+    "lib/html-tags.js",
+    "lib/entities.json",
+    "lib/internal.js"
+  ],
+  "peerDependencies": {
+    "esbuild": ">=0.17.0 <0.29.0"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.16.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "globals": "^15.15.0",
+    "prettier": "^3.4.1",
+    "typescript": "^7.0.2"
+  }
+}

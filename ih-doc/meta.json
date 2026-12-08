@@ -1,0 +1,21 @@
+{
+  "slug": "ih-earp",
+  "name": "ihEarp",
+  "fullName": "IH Esbuild Assets Replicator Plugin (ihEARP)",
+  "status": "stable",
+  "installCommand": "npm install --save-dev @inebhedj/ih-earp",
+  "supportedLanguages": ["en", "hu"],
+  "githubUrl": "https://github.com/inebhedj/ih-earp",
+  "maskIconColor": "#ffcf00",
+  "startYear": 2026,
+  "thumbnail": "/ih-earp/ih-earp.png",
+  "tags": [
+    "esbuild",
+    "esbuild-plugin",
+    "plugin",
+    "assets",
+    "html",
+    "build-tools",
+    "nodejs"
+  ]
+}
