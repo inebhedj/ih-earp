@@ -43,8 +43,8 @@
               { "file": "target-root" },
               { "file": "target-base" },
               { "file": "target-query" },
-              { "key": "targetAbove" },
-              { "key": "targetGenerated" },
+              { "file": "target-above" },
+              { "file": "target-generated" },
               { "file": "target-map" }
             ]
           },
@@ -74,7 +74,7 @@
             "numbered": false,
             "collapsible": false
           },
-          { "type": "text", "key": "installBundler" },
+          { "type": "text", "file": "install-bundler" },
           { "type": "h4", "key": "usageTitle" },
           { "type": "h5", "key": "exampleHeading" },
           {
