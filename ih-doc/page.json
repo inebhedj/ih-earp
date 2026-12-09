@@ -10,59 +10,59 @@
         "type": "section-box",
         "key": "definitionsTitle",
         "blocks": [
-          { "type": "text", "key": "overview" },
+          { "type": "text", "file": "overview" },
           { "type": "h4", "key": "whenNeededTitle" },
-          { "type": "text", "key": "whenNeededText" },
+          { "type": "text", "file": "when-needed-text" },
           { "type": "h4", "key": "notDoneTitle" },
           {
             "type": "list",
             "items": [
-              { "key": "notDoneCssJs" },
+              { "file": "not-done-css-js" },
               { "key": "notDoneNoExt" },
               { "key": "notDoneNoRewrite" },
-              { "key": "notDoneSensitive" }
+              { "file": "not-done-sensitive" }
             ]
           },
           { "type": "h4", "key": "referencesTitle" },
           {
             "type": "list",
             "items": [
-              { "key": "refAttributes" },
-              { "key": "refMeta" },
-              { "key": "refQuoted" },
-              { "key": "refSchemes" }
+              { "file": "ref-attributes" },
+              { "file": "ref-meta" },
+              { "file": "ref-quoted" },
+              { "file": "ref-schemes" }
             ]
           },
           { "type": "h4", "key": "searchTitle" },
-          { "type": "text", "key": "searchOrder" },
+          { "type": "text", "file": "search-order" },
           { "type": "h4", "key": "targetTitle" },
           {
             "type": "list",
             "items": [
-              { "key": "targetRelative" },
-              { "key": "targetRoot" },
-              { "key": "targetBase" },
-              { "key": "targetQuery" },
+              { "file": "target-relative" },
+              { "file": "target-root" },
+              { "file": "target-base" },
+              { "file": "target-query" },
               { "key": "targetAbove" },
               { "key": "targetGenerated" },
-              { "key": "targetMap" }
+              { "file": "target-map" }
             ]
           },
           { "type": "h4", "key": "devWatchTitle" },
           {
             "type": "list",
             "items": [
-              { "key": "watchMode" },
-              { "key": "serveMode" }
+              { "file": "watch-mode" },
+              { "file": "serve-mode" }
             ]
           },
           { "type": "h4", "key": "requirementsTitle" },
           {
             "type": "list",
             "items": [
-              { "key": "reqNode" },
-              { "key": "reqNpm" },
-              { "key": "reqEsbuild" }
+              { "file": "req-node" },
+              { "file": "req-npm" },
+              { "file": "req-esbuild" }
             ]
           },
           { "type": "h4", "key": "installTitle" },
@@ -82,7 +82,7 @@
             "file": "examples/esbuild.config.js",
             "lang": "javascript"
           },
-          { "type": "text", "key": "cjsNote" }
+          { "type": "text", "file": "cjs-note" }
         ]
       },
       { "type": "h2", "key": "configurationSection" },
@@ -104,7 +104,7 @@
               [
                 {
                   "th": true,
-                  "content": [{ "type": "text", "value": "htmlFiles" }]
+                  "content": [{ "type": "code", "value": "htmlFiles" }]
                 },
                 {
                   "small": true,
@@ -114,12 +114,12 @@
                   "small": true,
                   "content": [{ "type": "code", "value": "required" }]
                 },
-                { "content": [{ "type": "text", "key": "optHtmlFiles" }] }
+                { "content": [{ "type": "text", "file": "opt-html-files" }] }
               ],
               [
                 {
                   "th": true,
-                  "content": [{ "type": "text", "value": "assetPaths" }]
+                  "content": [{ "type": "code", "value": "assetPaths" }]
                 },
                 {
                   "small": true,
@@ -129,12 +129,12 @@
                   "small": true,
                   "content": [{ "type": "code", "value": "[]" }]
                 },
-                { "content": [{ "type": "text", "key": "optAssetPaths" }] }
+                { "content": [{ "type": "text", "file": "opt-asset-paths" }] }
               ],
               [
                 {
                   "th": true,
-                  "content": [{ "type": "text", "value": "exceptHTML" }]
+                  "content": [{ "type": "code", "value": "exceptHTML" }]
                 },
                 {
                   "small": true,
@@ -149,7 +149,7 @@
               [
                 {
                   "th": true,
-                  "content": [{ "type": "text", "value": "exceptAssets" }]
+                  "content": [{ "type": "code", "value": "exceptAssets" }]
                 },
                 {
                   "small": true,
@@ -164,7 +164,7 @@
               [
                 {
                   "th": true,
-                  "content": [{ "type": "text", "value": "mapExtensions" }]
+                  "content": [{ "type": "code", "value": "mapExtensions" }]
                 },
                 {
                   "small": true,
@@ -174,12 +174,12 @@
                   "small": true,
                   "content": [{ "type": "code", "value": "['.css', '.js']" }]
                 },
-                { "content": [{ "type": "text", "key": "optMapExtensions" }] }
+                { "content": [{ "type": "text", "file": "opt-map-extensions" }] }
               ],
               [
                 {
                   "th": true,
-                  "content": [{ "type": "text", "value": "verbose" }]
+                  "content": [{ "type": "code", "value": "verbose" }]
                 },
                 {
                   "small": true,
@@ -189,7 +189,7 @@
                   "small": true,
                   "content": [{ "type": "code", "value": "true" }]
                 },
-                { "content": [{ "type": "text", "key": "optVerbose" }] }
+                { "content": [{ "type": "text", "file": "opt-verbose" }] }
               ]
             ]
           }

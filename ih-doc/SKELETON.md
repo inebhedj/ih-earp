@@ -513,7 +513,7 @@ If two keys of `attributes` would become the same name with **different** values
 A **fragment** is a small HTML file for text that needs formatting (bold words, links, lists, inline code). It is the **only** place where text can be formatted; everything else is plain text.
 
 - Location: `content/<lang>/<name>.html`, for example `content/en/overview-details.html`.
-- You use it in `page.json` with `{ "type": "text", "file": "overview-details" }` (or as a list item or pair term: `{ "file": "note" }`). The `file` value is the **base name**: no folder, no `.html` ending.
+- You use it in `page.json` with `{ "type": "text", "file": "overview-details" }` (or as a list item, a pair term or a pair description: `{ "file": "note" }`). The `file` value is the **base name**: no folder, no `.html` ending.
 - Write one file **per supported language** with the same name (`content/en/overview-details.html`, and `content/hu/overview-details.html`). A missing file for a supported language stops the build.
 - You do not write `lang` attributes; the build rejects them inside fragments, because the portal uses `lang` to show only the language of the page.
 
