@@ -532,9 +532,9 @@ A **fragment** is a small HTML file for text that needs formatting (bold words, 
 
 ### Rules
 
-- `href` may be: `https:` or `http:` addresses, `mailto:` addresses, a path starting with `/`, an anchor starting with `#`, or a relative path.
+- `href` may be: `https:` or `http:` addresses, `mailto:` addresses, a protocol-relative `//host/…` address, a path starting with `/`, an anchor starting with `#`, or a relative path.
 - `target="_blank"` **requires** `rel="noopener"` (or `rel="noopener noreferrer"`).
-- Write a literal `<` or `>` in text as `&lt;` or `&gt;`.
+- Write a literal `<` in text and in attribute values as `&lt;`. A `>` is allowed there. Comments (`<!-- … -->`) are allowed; a doctype, `<?…?>` and CDATA are not.
 - Not allowed (build error): every other tag, every other attribute, `style` and event attributes (`onclick`, …), `javascript:` and `data:` links, a backslash in `href`.
 
 ### Minimal valid example (`content/en/overview-details.html`)
@@ -726,6 +726,39 @@ What to keep in mind:
 | Security policy       | The bundle runs under the policy of section 14. A bundle that calls `eval` or `new Function` fails in the browser, and so does a script that loads something from another address.                                                                                                                    |
 | Your npm package      | Keep `ih-doc/` out of the package that you publish to npm: put `"files": ["src"]` (or the folders you need) into the root `package.json`. Without it, `npm pack` includes `ih-doc/public/demo.js` and `ih-doc/resources/`.                                                                            |
 
+### A demo in its own document (iframe)
+
+Use this when the demo comes from a UI kit that brings its own styles (for example Bootstrap) and must not mix with the portal's styles. Your script builds an `iframe` with a `srcdoc` document inside an `example` container; the document loads your own files. The skeleton contains a working sample: the block `kit-demo`, the script `public/frames.js` and the files `public/kit.css` and `public/kit-demo.js`.
+
+```js
+const base = '/ih-foo/';
+const box = document.getElementById('kit-demo');
+
+if (box) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-labelledby', 'demo-title');
+  frame.loading = 'lazy';
+  frame.style.cssText = 'width:100%;border:0;height:150px';
+  frame.srcdoc =
+    '<!doctype html><html><head><meta charset="utf-8">' +
+    '<link rel="stylesheet" href="' + base + 'kit.css"></head><body><div id="root"></div>' +
+    '<script type="module" src="' + base + 'kit-demo.js"><\/script></body></html>';
+  box.append(frame);
+}
+```
+
+| Topic                 | Rule                                                                                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where the files go    | The script that builds the frame is listed under `runtime.scripts`. The files that only the frame loads (style sheet, script) are listed under `runtime.publish`, **not** under `runtime.scripts` or `runtime.styles`: those two run or apply on the portal page itself.                              |
+| The path              | The frame has no base address of its own, so the files are addressed by the full path `/<slug>/<file>`. The sample writes `/ih-foo/` literally, like the other samples of this skeleton; write your own slug.                                                                                        |
+| No inline script      | The frame inherits the portal's security policy: a `<script>` with code inside the `srcdoc` is blocked (a console error). Put the code in a file and load it with `src`.                                                                                                                              |
+| `iframe[src]`         | A frame whose `src` points to a page of the portal shows nothing: every page of the portal sends `frame-ancestors 'none'` and `X-Frame-Options: DENY`. A frame to another address is blocked by `default-src 'self'`. Use `srcdoc`.                                                                 |
+| Theme                 | The frame is a separate document: the portal's theme does not reach it. After the frame has loaded, copy `data-theme` of `document.documentElement` into the frame and watch it with a `MutationObserver`. The sample sets `data-theme`; map it to the way your kit names its themes (Bootstrap uses `data-bs-theme`). |
+| Height                | A frame does not grow with its content. Set the height from `documentElement.offsetHeight` of the frame document with a `ResizeObserver`. Do not use `scrollHeight`: it is never smaller than the height of the frame, so the frame could never shrink.                                              |
+| `loading="lazy"`      | Measured: Chrome loads a `srcdoc` frame at once even far below the viewport; Firefox and Safari wait until it is near. Do not depend on either order.                                                                                                                                                |
+| Name of the frame     | A frame needs an accessible name. Point `aria-labelledby` to the id of the heading above the demo (the anchor of its localized text); the name then follows the language switch. Measured in the accessibility tree of Chromium: the name is the heading text in both languages. In Firefox and Safari only the automated check (axe `frame-title`) passed; the tree itself was not read. A `title` attribute also works, but it is one text for all languages. |
+| What the portal checks | `npm run security:scan` reads the finished HTML pages, not your scripts, so a frame built at run time is not seen by it. The frame is covered by the browser policy above and by the end-to-end tests of the skeleton (D-36).                                                                         |
+
 ### A demo with a backend
 
 The portal itself is served as static files, but your demo may have a backend. The portal only copies the files you list under `runtime.publish` to `/<slug>/…`. The web server provides some kind of support for running backend files (for example PHP, CGI, Node), and **using what is available is your concern**: write the backend files for what the server offers, publish them under `runtime.publish`, and describe checks of their answers in `server-checks.json` (section 12). If you publish a web server configuration file such as `.htaccess`, the portal's tests check that your pages still carry the portal's security headers.
@@ -872,10 +905,10 @@ The portal sends a Content Security Policy with every page. It applies to your s
 | `connect-src 'self'`                | `fetch` and similar requests may only go to the portal's own address (your published files, for example).                                                      |
 | `img-src 'self' data: https:`       | Images may come from the portal, from `data:` addresses and from any `https:` address.                                                                          |
 | `font-src 'self' data:`             | Fonts may be files from the portal or `data:` addresses.                                                                                                        |
-| `default-src 'self'`                | Everything not listed (frames, media, …) may only come from the portal's own address.                                                                           |
+| `default-src 'self'`                | Everything not listed (frames, media, …) may only come from the portal's own address. A frame may be a `srcdoc` document or a page of the portal, but see `frame-ancestors` below. |
 | `object-src 'none'`                 | No plug-in objects.                                                                                                                                             |
 | `form-action 'self'`                | Forms may only be sent to the portal's own address.                                                                                                             |
-| `frame-ancestors 'none'`            | Your page cannot be shown inside a frame of another page.                                                                                                       |
+| `frame-ancestors 'none'`            | Your page cannot be shown inside a frame of another page, including your own: a script-built `iframe[src]` to a page of the portal stays empty. Use `srcdoc` (section 10, "A demo in its own document"). |
 | `Permissions-Policy`                | The camera, microphone, geolocation and payment features are switched off.                                                                                      |
 
 Also:
@@ -901,7 +934,7 @@ lang-en, lang-hu, theme-toggle, theme-toggle-btn
 
 ### Files and paths
 
-- A path in `page.json` (`file`, `runtime`) must not contain `..`, a backslash or a null character, and must not start with `/`.
+- A path in `page.json` (`file`, `runtime`) must not contain `..`, a backslash or a null character, and must not start with `/` or a Windows drive such as `C:/`.
 - A text `file` is a base name (no slash, no `.html` ending). A code `file` starts with `examples/`.
 - Everything listed under `runtime` must exist in `public/` and stay inside it.
 - Only listed files (and the icons) are published. A published file never overwrites a page that the portal itself generated; such a collision prints a warning and the file is skipped.
@@ -1024,16 +1057,15 @@ These messages name the fragment file ("in content file").
 
 | Message (shortened)                                                    | Cause and fix                                                                                  |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `malformed HTML: mismatched angle brackets`                            | A `<` without a `>` or the other way round. Write literal ones as `&lt;` and `&gt;`.           |
+| `malformed HTML: unterminated tag or stray "<"`                        | A tag or quote is not closed, or a `<` is in a value or the text. Write `&lt;`.                |
 | `disallowed HTML tag "<…>" found in content file`                      | Use only `p`, `ul`, `ol`, `li`, `i`, `b`, `em`, `strong`, `code`, `br`, `a`.                   |
 | `closing tag "</…>" must not contain attributes`                       | Remove the attributes from the closing tag.                                                    |
-| `unbalanced attribute quotes in tag "<…>"`                             | A quote is missing in a tag.                                                                   |
-| `attribute "…" contains disallowed characters "<" or ">"`              | Remove `<` and `>` from the attribute value.                                                   |
+| `attribute "…" contains disallowed characters ("<")`                   | Write the `<` in the value as `&lt;`.                                                          |
 | `disallowed attribute "…" on <a> tag … Only href, target, rel allowed` | Remove the attribute (for example `class`, `style`, `onclick`).                                |
 | `disallowed attribute "…" on <…> tag`                                  | Only `a` may have attributes.                                                                  |
 | `disallowed attribute "lang" on <…> tag`                                | Remove `lang`: the portal wraps each fragment in the right language container.                  |
 | `unsafe backslash in href attribute "…"`                               | Use `/`, not `\`.                                                                              |
-| `unsafe or disallowed href protocol "…"`                               | Use `https:`, `http:`, `mailto:`, `/…`, `#…` or a relative path.                               |
+| `unsafe or disallowed href protocol "…"`                               | Use `https:`, `http:`, `mailto:`, `//host/…`, `/…`, `#…` or a relative path.                    
 | `<a> tag with target="_blank" must include rel="noopener" …`           | Add `rel="noopener noreferrer"`.                                                               |
 
 ### G. The logo (SVG)
@@ -1045,13 +1077,14 @@ These messages name the SVG source (`logoSvg` or the file).
 | `SVG content must not be empty`                                       | The SVG file or `logoSvg` is empty.                                                             |
 | `comments and declarations ("<!") are disallowed`                     | Remove comments and `<!DOCTYPE …>` from the SVG.                                               |
 | `XML processing instructions ("<?") are disallowed`                   | Remove `<?xml … ?>`.                                                                            |
-| `malformed SVG: mismatched angle brackets`                            | A `<` or `>` is unbalanced.                                                                     |
+| `malformed SVG: unterminated tag or stray "<"`                        | A tag or quote is not closed, or a `<` is in a value or the text. Write `&lt;`.                 |
 | `disallowed SVG element "<…>" … Allowed elements: …`                  | Use only the elements of section 14 (for example convert text to paths; remove `style`, `image`). |
 | `disallowed "style"` / `"class"` / `"tabindex"` attribute             | Write presentation as attributes (`fill`, `stroke`), not as `style`; remove `class`.            |
 | `disallowed event handler attribute "…"`                              | Remove `onclick`, `onload`, … from the SVG.                                                     |
 | `reserved portal ID "…" is disallowed in SVG logo`                    | Rename the id.                                                                                  |
 | `invalid ID "…" in SVG logo`                                          | Ids may contain only letters, digits, `_` and `-`.                                              |
 | `attribute "…" … must have a quoted value`                            | Write the value of `id`, `href` and `xlink:href` in quotes.                                     |
+| `attribute "…" contains disallowed characters ("<")`                  | Write the `<` in the value as `&lt;`.                                                           |
 | `disallowed "javascript:" reference …`                                | Remove it.                                                                                      |
 | `disallowed external href …` / `… external or non-fragment url() reference …` / `… encoded url() reference …` | The SVG points outside itself. Only `#id` and `url(#id)` are allowed.        |
 | `unresolved internal fragment reference "#…"`                         | A `#id` or `url(#id)` points to an id that is not in the SVG.                                   |
@@ -1078,7 +1111,7 @@ These messages name the SVG source (`logoSvg` or the file).
 | Message (shortened)                                               | Cause and fix                                                                                   |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `referenced runtime file "…" does not exist in ih-doc/public/`    | A file listed under `runtime` is missing. Create it or remove the entry.                        |
-| `runtime path "…" must not traverse outside public/ directory`    | The path contains `..`, a backslash or a null character, or starts with `/`.                    |
+| `runtime path "…" must not traverse outside public/ directory`    | The path contains `..`, a backslash or a null character, or starts with `/` or a drive such as `C:/`.                    |
 | `expected array in runtime.<group>`                               | `scripts`, `styles` and `publish` must be lists.                                                |
 | `failed to parse ih-doc/page.json`                                | `page.json` is not valid JSON (a missing comma, a trailing comma, an unquoted key).             |
 | `thumbnail "…" must be an absolute http(s) URL or a path of the form "/<slug>/<file>"` | Write the address as `/<slug>/<file>` or a full `https://` address.                             |
