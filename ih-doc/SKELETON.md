@@ -22,6 +22,7 @@ This guide is written for you if you do **not** have access to the portal's file
 14. [Rules and limits](#14-rules-and-limits)
 15. [Build error messages](#15-build-error-messages)
 16. [Checklist](#16-checklist)
+17. [The local preview: `tools/demo/`](#17-the-local-preview-toolsdemo)
 
 ## 1. How the portal works
 
@@ -48,7 +49,7 @@ This guide is written for you if you do **not** have access to the portal's file
 
 ## 2. What is in this folder
 
-This folder is the template of your `ih-doc/`. Copy its **contents** into the `ih-doc/` folder of your repository (the `SKELETON.md` file and the two `*.snippet` files are for you and are not read by the portal).
+This folder is the template of your `ih-doc/`. Copy its **contents** into the `ih-doc/` folder of your repository (the `SKELETON.md` file, the two `*.snippet` files and the `tools/` folder are for you and are not read by the portal).
 
 ```text
 SKELETON/
@@ -66,6 +67,8 @@ SKELETON/
 │   └── hu/                  the same fragments for other languages (example: hu)
 ├── examples/                code example files
 ├── public/                  icons, logo, own script and style, published files
+├── tools/
+│   └── demo/                the local preview: a program that builds the pages of your product (section 17)
 └── resources/               never read by the portal: logo tools
     ├── rovas_mono_chars.html
     └── logo/
@@ -89,6 +92,7 @@ your-repository/            ← its folder name is the slug, for example ih-foo
     ├── content/<lang>/…
     ├── examples/…
     ├── public/…
+    ├── tools/demo/…
     └── resources/…
 ```
 
@@ -321,6 +325,8 @@ Every block that shows content has **exactly one** source:
 | `"text"`         | top level, in `blocks`, in table cells, `intro` | a source: `key`, `value` or `file`                                                    |
 | `"section-box"`  | top level of `main` or `aside`             | the title (`key` or `value`), optional `intro`, `blocks`                                   |
 | `"example"`      | top level, in `blocks`                     | optional `id`, `class`, `style`, `attributes`                                              |
+| `"tabs"`         | in `blocks`                                | `items`: groups of options, each with `blocks`                                             |
+| `"console"`      | in `blocks`                                | `keys`, optional title (`key`, `value` or `file`), optional `legend`                       |
 | `"h4"`, `"h5"`   | in `blocks`                                | a source: `key` or `value`                                                                 |
 | `"list"`         | in `blocks`, in table cells                | `items`                                                                                    |
 | `"pairs"`        | in `blocks`, in table cells                | `items` of `term` and `description`                                                        |
@@ -495,6 +501,75 @@ An empty container that your own script fills in (section 10). It has no frame w
 It becomes `<div class="example-box foo-demo-box" id="foo-demo" style="min-height: 3rem;" data-demo="hello"></div>`.
 
 If two keys of `attributes` would become the same name with **different** values (for example `x` and `data-x`), the build fails.
+
+#### `"tabs"`: a chooser and the content of the chosen option
+
+One box: its header is the chooser and below it stands the content of the option that is chosen. The options are in groups, like the groups of a `<select>`. The header shows the group as its subtitle and the option as its title; its switch, a bracketed link `[ ▾ ]` at the right end, opens a dialog (a window over the page, like the catalog window) with a search field and the list of all options under their group titles. Only an option can be chosen, never a group. The list scrolls inside the dialog, so it never pushes the page down, however many options there are. The block stands in the `blocks` of a section box (in `main` or in `aside`), not at the top level, not in a table cell and not in another `tabs`.
+
+| Key                      | Where         | Required         | Meaning                                                                                          |
+| ------------------------ | ------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `items`                  | block         | yes              | The groups, at least one. There is no upper limit.                                               |
+| `key`, `value` or `file` | group, option | yes, exactly one | The title of the group or of the option (see below).                                             |
+| `items`                  | group         | yes              | The options of the group, at least one. There is no upper limit.                                 |
+| `blocks`                 | option        | yes              | The content of the option, at least one block: any block of a section box except another `tabs`. |
+| `selected`               | option        | no               | `true`: this option is chosen when the page opens (see below).                                   |
+
+```json
+{
+  "type": "tabs",
+  "items": [
+    {
+      "key": "tabsGroupInstall",
+      "items": [
+        { "value": "npm", "blocks": [{ "type": "code", "value": "npm install @your-scope/ih-foo", "lang": "bash" }] },
+        { "file": "tab-label", "selected": true, "blocks": [{ "type": "text", "key": "tabsYarnText" }] }
+      ]
+    },
+    {
+      "key": "tabsGroupReference",
+      "items": [{ "key": "tabsOptionTable", "blocks": [{ "type": "text", "value": "A second group" }] }]
+    }
+  ]
+}
+```
+
+The title is a `key` or a `value` (plain text), or a `file` (a fragment of `content/<lang>/<name>.html`, section 8). A fragment in a title may hold only inline formatting: `i`, `b`, `em`, `strong`, `code`, `br`. The tags `p`, `ul`, `ol`, `li` and `a` give a build error, because the title is a part of the chooser.
+
+A `h4` inside an option gets no anchor and no entry in the table of contents. The titles of the groups and of the options are not in the table of contents either. The text of every option is in the search of the catalog.
+
+The option that is chosen when the page opens is the one with `"selected": true`. Without a marker it is the first option of the first group. If several options are marked, the first marked one (in the order of the file) is chosen, without an error, and `"selected": false` is the same as no marker. A value that is not `true` or `false` is a build error.
+
+In the dialog the search field filters the list as you type, ignoring upper and lower case, in the text of the options and of the groups; a group whose options are all filtered out disappears with its title. The group titles are headings that cannot be chosen; the arrow keys, Home and End move between the options, Enter or Space chooses, Escape, the arrow of the header and a click outside close the dialog. The dialog opens by the URL (`#…`), like the catalog window, so the browser Back button closes it and Forward opens it again with the chosen option kept. If the dialog was opened by a click, a close (Escape, the arrow, the background or a choice) steps back in the history, so the Back button then leaves the page as before; if the page was opened with the address of the dialog, a close replaces the address and adds no entry. The search field is the search field of the portal, the same as in the catalog: a magnifier and the word "Search" that move to the left when the field is used, a line under the field instead of a frame, a clear button, and the accent colour of the portal on the focus. The down arrow in the field goes to the chosen option when the filter keeps it. A long group title stays in one line and ends with an ellipsis. The search field stands at the right edge, like every search field of the portal.
+
+Under the panel the box has a footer with a link (a short word from the dictionary of the portal) that opens the same dialog as the switch of the header, so the reader need not scroll back up to change the option; you write nothing for it. When the dialog closes with another option chosen, the page scrolls to the header of the box (the panel may have another length), under the fixed header of the portal, smoothly, or with a jump when the reader asks for less motion. When the choice did not change, the page stays where it was, whichever way the dialog was closed.
+
+The panel of the chosen option shows without JavaScript, but the choice (and the search) needs JavaScript: without it the dialog opens, but a click on an option changes nothing. The dialog was measured with Chrome, Firefox and WebKit only; real Safari, VoiceOver and Safari on iOS were **not** measured.
+
+#### `console`
+
+Shows the `console.log` output of your demo on the page, in a dark box. You write only the block; the portal installs the capture, so your demo keeps calling `console.log` as before (and the browser console still gets every call).
+
+```json
+{
+  "type": "console",
+  "key": "consoleTitle",
+  "keys": ["skeleton-log"],
+  "legend": [
+    { "color": "info", "key": "consoleLegendInfo" },
+    { "color": "orange", "value": "orange: any CSS color" }
+  ]
+}
+```
+
+- `keys` (required): an array of non-empty strings, at least one. A call goes into this box when one of the keys is a substring of any argument of the call (arguments are turned into text). Another box with another key takes its own calls; a call that fits two boxes goes into both.
+- The title (`key`, `value` or `file`) is optional and appears above the box. A `file` fragment may hold only the inline tags of the tabs titles.
+- `legend` (optional): items `{ "color": "…", "key" | "value" | "file": "label" }`, shown under the box as a swatch and a label. It filters nothing.
+- Where: in the `blocks` of a section box and in the blocks of a `tabs` option, never at the top level.
+- A line has a timestamp and a number. `%c` sets the style of the text after it (`console.log('%cready', 'color: info')`), `%s %d %i %f` write the next argument as text, `%o` and `%O` as JSON. **The style of a `%c` is yours and is not filtered**: it is set as you write it. Only the value of `color:` gets special care: the six names `info`, `success`, `warning`, `error`, `system` and `muted` become the portal's own colors (readable on the dark box); any other value, such as `orange` or `#0a0`, passes through unchanged.
+- Everything you log is shown as text. HTML in an argument is displayed literally and never runs.
+- The box has one size for all (about 176px high, at most 80% of the window, the reader can drag it taller), scrolls inside and follows the newest line unless the reader scrolled up. There is no limit on the number of lines. It is rendered while it is on the screen.
+- `success` (light green) and `warning` (yellow) are colors outside the palette of the portal, like the colors you write yourself; the other four names use palette colors. All six are readable on the dark box.
+- A demo that logs while the page loads is not missed: the capture starts before your scripts run.
 
 ### Minimal valid example
 
@@ -1051,6 +1126,33 @@ The build reports **one error at a time**: fix it, and the next one may appear.
 | `attribute value must be string, number or boolean`                        | Use a text, a number, `true` or `false` as the value.                                      |
 | `attributes "…" and "…" both resolve to "…" with different values`         | For example `x` and `data-x` with different values. Keep one.                              |
 
+### E2. The `"tabs"` block
+
+| Message (shortened)                                                              | Cause and fix                                                                     |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `"tabs" must have an "items" array with at least one group`                      | Add a group, or remove the block.                                                 |
+| `invalid tabs group` / `invalid tabs option`                                     | An entry of `items` is not an object.                                             |
+| `tabs group must have exactly one source (value, key, file), but found: …`       | Give the group one title: `key`, `value` or `file`. The same for `tabs option`.  |
+| `tabs group must have at least one option`                                       | Add an option to the group, or remove the group.                                  |
+| `tabs option must have a "blocks" array with at least one block`                 | Add a block to the option, or remove the option.                                  |
+| `"tabs" cannot stand inside a "tabs" option`                                     | Use one `tabs` block; put the content in its options.                             |
+| `tag "<…>" is not allowed in a tabs label: …`                                    | The fragment of a title may hold only `i`, `b`, `em`, `strong`, `code`, `br`.     |
+| `expected boolean for "selected"`                                                | The marker of an option is `true` or `false`, nothing else.                       |
+| `unknown key "…"`                                                                | Only `type`, `items` (block), `key`/`value`/`file` and `items` (group), `key`/`value`/`file`, `blocks` and `selected` (option). |
+| `unknown root content block type "tabs"` / `unknown element type "tabs"`         | The block stands only in the `blocks` of a section box.                           |
+
+### E3. The `"console"` block
+
+| Message (shortened)                                                          | Cause and fix                                                                      |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `"console" must have a non-empty "keys" array of non-empty strings`          | Write `keys` as an array with at least one non-empty string.                       |
+| `console must have exactly one source (value, key, file), but found: …`      | The title is optional; if there is one, give it one of `key`, `value`, `file`.     |
+| `"console" "legend" must be an array` / `invalid console legend item`        | `legend` is an array of objects.                                                   |
+| `expected non-empty string for "color"`                                      | Every legend item needs a `color` (a name or any CSS color).                       |
+| `console legend item must have exactly one source (value, key, file), …`     | Give the label of the item one of `key`, `value`, `file`.                          |
+| `unknown key "…"`                                                            | Only `type`, `key`/`value`/`file`, `keys`, `legend` (block) and `color`, `key`/`value`/`file` (item). |
+| `"h2" can only be followed by …, but found "console"` / `unknown element type "console"` | The block stands only in the `blocks` of a section box or of a tabs option. |
+
 ### F. Fragments (HTML)
 
 These messages name the fragment file ("in content file").
@@ -1154,7 +1256,7 @@ Go through this list before you hand the product over (section 13):
 3. The `slug` in `meta.json` is the folder name of your repository, starts with `ih-`, and matches lowercase letters, digits and single hyphens.
 4. `supportedLanguages` lists the product's languages. Providing a complete `locales/<lang>.json` for every one of them is recommended so that translations do not fall back to the default language.
 5. Every `key` used in `page.json` (including table `caption` and column `title`) exists in the default language locale file; other languages are complete, so that there are no warnings.
-6. No `value`, `key` or `file` is empty; no `list`, `pairs` or table is empty; every table row has as many cells as the table has columns.
+6. No `value`, `key` or `file` is empty; no `list`, `pairs`, table, `tabs` group or `tabs` option is empty; every table row has as many cells as the table has columns.
 7. Every `file` exists: fragments as `content/<lang>/<name>.html` for **every** supported language, code examples under `examples/`.
 8. Fragments use only the allowed tags and attributes (section 8); every `target="_blank"` has `rel="noopener noreferrer"`.
 9. Every link in `meta.json` and `repository.url` in `package.json` starts with `https://` or `http://`.
@@ -1166,3 +1268,30 @@ Go through this list before you hand the product over (section 13):
 15. All the example values of the skeleton are replaced: search every file for `ih-foo`, `ihFoo`, `your-scope`, `your-org` and `Your Name`.
 16. The two snippets of section 13 are filled in with your slug and the address of your repository, and everything is on the default branch of your repository.
 17. If your demo uses your own code: `public/demo.js` was built again from the current `src/` and committed, and the `package.json` in your repository root has a `files` list that leaves `ih-doc/` out of your npm package.
+
+## 17. The local preview: `tools/demo/`
+
+`tools/demo/` is a program that builds, from your `ih-doc/`, the pages the portal shows for your product, with the portal's own components, styles and scripts. You need Node (version 24) and nothing else: there is no `npm install`. It is for development, review and tests of your own project.
+
+```sh
+node ih-doc/tools/demo/demo.mjs --out demo-doc            # builds the pages into demo-doc/
+node ih-doc/tools/demo/demo.mjs --out demo-doc --watch    # builds again when a file of ih-doc/ or package.json changes
+node ih-doc/tools/demo/demo.mjs --out demo-doc --serve    # also serves the pages at http://127.0.0.1:39907/ (--port N changes the port)
+```
+
+| Option          | Meaning                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--out <folder>` | Required. A new or empty folder, or one that an earlier run wrote (it holds a `.ih-demo-doc` file). Anything else is refused: the tool never empties a folder of yours. It must not be the repository or `ih-doc/`. |
+| `--watch`       | Watches `ih-doc/` (not `ih-doc/tools/`) and `package.json`, and builds again after a change. A mistake in a file is printed, and the next change builds again. |
+| `--serve`       | Serves the folder on this computer only. There is no live reload: reload the browser yourself after a build.                                                    |
+| `--root <folder>` | The repository to read. Default: the folder that holds `ih-doc/` with this tool.                                                                              |
+
+What you get: the pages of your product in every language the portal shows (`/<slug>/<lang>/`), the page at `/` that leads to it, the portal's header and footer, a catalog that lists your product only, and the files of `public/` as they are published.
+
+**Rules:**
+
+- The pages use addresses from the root of a site (`/<slug>/en/`, `/assets/…`). Open them through `--serve` or from the root of a domain. They do not work under a path such as `https://example.org/my-repo/`, and the folder is **not a site to publish**: the portal publishes your product when the maintainer releases and deploys it.
+- Do not edit the files of `tools/demo/`. They are generated from the portal and replaced by the maintainer's copy when the skeleton changes.
+- A language that neither the portal nor a registered product lists may lack style rules in the output.
+- Keep `demo-doc/` (your `--out` folder) out of git (for example in `.gitignore`) and out of your npm package (section 10, `"files"`).
+
