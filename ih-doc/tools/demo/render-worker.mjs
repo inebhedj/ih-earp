@@ -51,8 +51,7 @@ function collectRuntimeFiles(page, { throwOnError = true, slug = "unknown" } = {
     }
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
-      if (typeof item !== "string" || item.includes("..") || item.includes("\\") || item.includes("\0") || path.win32.isAbsolute(item) || // mutation-skip: path.posix.isAbsolute(item) is true exactly when item starts with '/', which the next line tests too, so && gives the same answer
-      path.posix.isAbsolute(item) || item.startsWith("/")) {
+      if (typeof item !== "string" || item.includes("..") || item.includes("\\") || item.includes("\0") || path.win32.isAbsolute(item) || item.startsWith("/")) {
         if (throwOnError) {
           throw new Error(
             `[product-assets] "${slug}": runtime path "${item}" must not traverse outside public/ directory in runtime.${group}[${i}]`

@@ -1,6 +1,6 @@
 // scripts/demo-app/cli.js
-import fs2 from "node:fs";
-import path2 from "node:path";
+import fs3 from "node:fs";
+import path3 from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 
@@ -82,6 +82,49 @@ function serveDirectory(root, port) {
   });
 }
 
+// scripts/demo-app/runtime-source.js
+import fs2 from "node:fs";
+import path2 from "node:path";
+
+// scripts/product-manifest.js
+var MANIFEST_FILE = "package.json";
+function cleanPath(value) {
+  return value.split("/").filter((part) => part !== "" && part !== ".").join("/");
+}
+function packageJsonPathProblem(value) {
+  if (typeof value !== "string" || value.trim().length === 0) return "must be a non-empty string";
+  if (value.includes("\0")) return "must not contain a null character";
+  if (value.includes("\\")) return 'must use "/" and not contain a backslash';
+  if (value.startsWith("/") || /^[A-Za-z]:/.test(value)) {
+    return "must be relative to the product folder, not an absolute path or a drive";
+  }
+  if (value.split("/").includes("..")) return 'must not contain a ".." element';
+  if (cleanPath(value).split("/").pop() !== MANIFEST_FILE)
+    return `must end with "${MANIFEST_FILE}"`;
+  return null;
+}
+function resolveManifest(packageJsonPath, exists) {
+  const named = packageJsonPath === void 0 ? void 0 : cleanPath(packageJsonPath);
+  if (named !== void 0 && exists(named)) return { file: named, fellBack: false };
+  return { file: exists(MANIFEST_FILE) ? MANIFEST_FILE : null, fellBack: named !== void 0 };
+}
+
+// scripts/demo-app/runtime-source.js
+function demoManifestFile(root) {
+  const meta = JSON.parse(fs2.readFileSync(path2.join(root, "ih-doc", "meta.json"), "utf8"));
+  if (meta.packageJsonPath !== void 0) {
+    const problem = packageJsonPathProblem(meta.packageJsonPath);
+    if (problem) throw new Error(`ih-doc/meta.json packageJsonPath ${problem}`);
+  }
+  const { file } = resolveManifest(
+    meta.packageJsonPath,
+    (name) => fs2.existsSync(path2.join(root, name))
+  );
+  if (file === null)
+    throw new Error(`${root} is not a product repository: package.json is missing`);
+  return file;
+}
+
 // scripts/demo-app/cli.js
 var MARKER_FILE = ".ih-demo-doc";
 var DEFAULT_PORT = 39907;
@@ -122,31 +165,31 @@ function parseArgs(argv) {
   return args;
 }
 var isInside = (parent, child) => {
-  const relative = path2.relative(parent, child);
-  return relative !== "" && !relative.startsWith("..") && !path2.isAbsolute(relative);
+  const relative = path3.relative(parent, child);
+  return relative !== "" && !relative.startsWith("..") && !path3.isAbsolute(relative);
 };
 function outputFolderProblem(root, out) {
-  const resolvedRoot = path2.resolve(root);
-  const resolvedOut = path2.resolve(out);
+  const resolvedRoot = path3.resolve(root);
+  const resolvedOut = path3.resolve(out);
   if (resolvedOut === resolvedRoot || isInside(resolvedOut, resolvedRoot)) {
     return "the output folder must not be the product repository or a folder that holds it";
   }
-  const docDir = path2.join(resolvedRoot, "ih-doc");
+  const docDir = path3.join(resolvedRoot, "ih-doc");
   if (resolvedOut === docDir || isInside(docDir, resolvedOut)) {
     return "the output folder must not be ih-doc/ or inside it";
   }
-  if (!fs2.existsSync(resolvedOut)) return null;
-  if (!fs2.statSync(resolvedOut).isDirectory()) return "the output path is a file";
-  const entries = fs2.readdirSync(resolvedOut);
+  if (!fs3.existsSync(resolvedOut)) return null;
+  if (!fs3.statSync(resolvedOut).isDirectory()) return "the output path is a file";
+  const entries = fs3.readdirSync(resolvedOut);
   if (entries.length > 0 && !entries.includes(MARKER_FILE)) {
     return `the output folder is not empty and was not written by this tool (it has no ${MARKER_FILE} file)`;
   }
   return null;
 }
 function changeNeedsBuild(root, out, changed) {
-  const file = path2.resolve(changed);
-  if (file === path2.resolve(out) || isInside(path2.resolve(out), file)) return false;
-  if (isInside(path2.join(path2.resolve(root), "ih-doc", "tools"), file)) return false;
+  const file = path3.resolve(changed);
+  if (file === path3.resolve(out) || isInside(path3.resolve(out), file)) return false;
+  if (isInside(path3.join(path3.resolve(root), "ih-doc", "tools"), file)) return false;
   return true;
 }
 function createRunQueue(job) {
@@ -170,12 +213,12 @@ function createRunQueue(job) {
   };
 }
 function prepareOutputFolder(out) {
-  fs2.mkdirSync(out, { recursive: true });
-  for (const entry of fs2.readdirSync(out)) {
-    if (entry !== MARKER_FILE) fs2.rmSync(path2.join(out, entry), { recursive: true });
+  fs3.mkdirSync(out, { recursive: true });
+  for (const entry of fs3.readdirSync(out)) {
+    if (entry !== MARKER_FILE) fs3.rmSync(path3.join(out, entry), { recursive: true });
   }
-  fs2.writeFileSync(
-    path2.join(out, MARKER_FILE),
+  fs3.writeFileSync(
+    path3.join(out, MARKER_FILE),
     "Written by the demo app of the portal. Safe to empty.\n"
   );
 }
@@ -197,37 +240,37 @@ async function build({ root, out }) {
   const { pages } = await renderInWorker({
     root,
     out,
-    appDir: path2.dirname(fileURLToPath(import.meta.url))
+    appDir: path3.dirname(fileURLToPath(import.meta.url))
   });
   console.log(`Built ${pages} files into ${out} in ${Date.now() - started} ms`);
 }
-function watchProduct({ root, out }, onChange) {
+function watchProduct({ root, out, manifest }, onChange) {
   let timer = null;
   const changed = (directory) => (_event, name) => {
-    if (!changeNeedsBuild(root, out, path2.join(directory, name ?? ""))) return;
+    if (!changeNeedsBuild(root, out, path3.join(directory, name ?? ""))) return;
     clearTimeout(timer);
     timer = setTimeout(onChange, 100);
   };
-  const docDir = path2.join(root, "ih-doc");
-  fs2.watch(docDir, { recursive: true }, changed(docDir));
-  fs2.watch(root, (event, name) => {
-    if (name === "package.json") changed(root)(event, name);
-  });
+  const docDir = path3.join(root, "ih-doc");
+  fs3.watch(docDir, { recursive: true }, changed(docDir));
+  for (const directory of /* @__PURE__ */ new Set([root, path3.dirname(path3.join(root, manifest))])) {
+    fs3.watch(directory, (event, name) => {
+      if (name === "package.json") changed(directory)(event, name);
+    });
+  }
 }
-async function main(argv, here = path2.dirname(fileURLToPath(import.meta.url))) {
+async function main(argv, here = path3.dirname(fileURLToPath(import.meta.url))) {
   const args = parseArgs(argv);
   if (args.help || !args.out) {
     console.log(USAGE);
     return args.help ? 0 : 1;
   }
-  const root = path2.resolve(args.root ?? path2.join(here, "..", "..", ".."));
-  const out = path2.resolve(args.out);
-  if (!fs2.existsSync(path2.join(root, "ih-doc", "meta.json"))) {
+  const root = path3.resolve(args.root ?? path3.join(here, "..", "..", ".."));
+  const out = path3.resolve(args.out);
+  if (!fs3.existsSync(path3.join(root, "ih-doc", "meta.json"))) {
     throw new Error(`${root} is not a product repository: ih-doc/meta.json is missing`);
   }
-  if (!fs2.existsSync(path2.join(root, "package.json"))) {
-    throw new Error(`${root} is not a product repository: package.json is missing`);
-  }
+  const manifest = demoManifestFile(root);
   const problem = outputFolderProblem(root, out);
   if (problem) throw new Error(problem);
   const rebuild = createRunQueue(async () => {
@@ -244,7 +287,7 @@ async function main(argv, here = path2.dirname(fileURLToPath(import.meta.url))) 
     console.log(`Serving ${out} at http://127.0.0.1:${args.port}/`);
   }
   if (args.watch) {
-    watchProduct({ root, out }, rebuild);
+    watchProduct({ root, out, manifest }, rebuild);
     console.log("Watching ih-doc/ and package.json. Stop with Ctrl+C.");
   }
   return args.watch || args.serve ? null : 0;
